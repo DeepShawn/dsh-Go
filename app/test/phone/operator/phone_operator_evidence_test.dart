@@ -37,6 +37,38 @@ void main() {
     });
   }
 
+  test('a saved title keeps the visible completion evidence', () {
+    const label = '书签《不确定性》已保存';
+    for (final (header, row) in [
+      ('屏幕 s1 · App', '[1] 文本 $label'),
+      ('屏幕 s1 · App（歧义原文加引号）', '[1] 文本 "$label"'),
+      ('屏幕 b1 · 后台屏 · App', '[1] 文本 $label'),
+      ('屏幕 s1 · App', '[1] 文字区域 "$label"'),
+      ('屏幕 s1 · App', '[1] 文本 书签《未完待续》 已保存。'),
+    ]) {
+      final screen = PhoneOperatorScreen('$header\n$row');
+      expect(screen.verifyEvidence(['已保存']), [row], reason: header);
+      expect(screen.verifyEvidence([row]), [row], reason: header);
+      expect(screen.verifyEvidenceRows([row.replaceFirst('[1]', '[9]')]), [row], reason: header);
+    }
+  });
+
+  test('a saved title leaves failure statuses and ambiguous rows rejected', () {
+    for (final row in [
+      '[1] 文本 书签《不确定性》未保存',
+      '[1] 文本 书签《不确定性》已保存：否',
+      '[1] 文本 书签《提交失败》已保存',
+      '[1] 按钮 书签《不确定性》已保存 · 不可用',
+      '[1] 文本 书签《不确定性》已保存   [2] 文本 上传未保存',
+      '[1] 按钮 书签《已保存 · 不可用》已保存',
+    ]) {
+      final screen = PhoneOperatorScreen('屏幕 s1 · App\n$row');
+      expect(screen.verifyEvidence(['保存']), isNull, reason: row);
+      expect(screen.verifyEvidence([row]), isNull, reason: row);
+      expect(screen.verifyEvidenceRows([row]), isNull, reason: row);
+    }
+  });
+
   for (final background in [false, true]) {
     test('a native label clipped at the formatter limit cannot confirm a status: $background', () {
       final route = background ? '屏幕 b1 · 后台屏 · App' : '屏幕 s1 · App';

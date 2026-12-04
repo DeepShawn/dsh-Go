@@ -63,7 +63,21 @@ class PhoneOperatorScreen {
     caseSensitive: false,
   );
 
-  static bool _hasNegative(String field) => _statusWords.allMatches(field).any((match) => match[1] != null);
+  // Quote, state and joined-row delimiters keep the title inside one field.
+  // l10n:keep native completion evidence title and explicit save status
+  static final _savedTitle = RegExp(r'《[^《》"·=（）\[\]\r\n]+》(?=[ \t]*已保存(?:$|[\s"。！？，、；：,.!?:;]))');
+  // l10n:keep single-character markers that can also be part of a title
+  static const _titleNegations = {'未', '没', '否', '不'};
+
+  static bool _hasNegative(String field) {
+    late final savedTitles = _savedTitle.allMatches(field).toList();
+    return _statusWords.allMatches(field).any((match) {
+      final word = match[1];
+      if (word == null) return false;
+      if (!_titleNegations.contains(word)) return true;
+      return !savedTitles.any((title) => title.start < match.start && match.end < title.end);
+    });
+  }
 
   bool get canVerifyEvidence => true;
 
